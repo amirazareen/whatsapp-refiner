@@ -56,16 +56,28 @@ Not affiliated with, endorsed by or sponsored by WhatsApp or Meta. WhatsApp is a
 **Single purpose:**
 AI writing help inside WhatsApp Web: it refines the user's drafts and, on request, drafts replies, explains messages and summarises chats, using the AI provider key the user supplies.
 
-**Permission justifications:**
+**Permission justification.** The dashboard has two boxes:
 
-| Permission | Justification |
-|---|---|
-| `storage` | Saves the user's settings locally: API keys, chosen models and provider, default tone, "About me" note, chat-context switch, and the tone remembered for each chat. |
-| Host `https://api.anthropic.com/*` | Sends the user's request to the Anthropic (Claude) API with the user's own key, only when the user clicks a button or presses the hotkey. |
-| Host `https://api.openai.com/*` | Sends the user's request to the OpenAI API with the user's own key, as the main provider or as a backup, only when the user clicks. |
-| Content script on `https://web.whatsapp.com/*` | Adds the ✨, 💬, 💡 and 📝 buttons to WhatsApp Web, reads the draft or chat messages the user chose to process, and puts the result in the message box or a private panel. |
+*storage justification* (163 characters):
 
-**Remote code:** No, I am not using remote code. All JavaScript is in the package.
+```
+Saves the user's settings locally: API keys, chosen models and provider, default tone, "About me" note, chat-context switch, and the tone remembered for each chat.
+```
+
+*Host permission justification* covers every host in the manifest in one box (810/1,000 characters):
+
+```
+This extension needs three hosts, each used only for its single purpose (AI writing help in WhatsApp Web):
+
+- https://web.whatsapp.com/* (content script): adds the ✨ refine, 💬 draft-reply, 💡 explain and 📝 catch-up buttons to WhatsApp Web. When the user clicks one, it reads only the draft or the chat messages needed for that action, and puts the result in the message box or a private panel. It never sends WhatsApp messages on the user's behalf.
+- https://api.anthropic.com/* and https://api.openai.com/*: send that one request to the AI provider whose API key the user entered (Claude or OpenAI). If both keys are set, the second provider is used only as a backup when the first fails.
+
+Requests are made only when the user clicks a button or presses Alt+R. There is no developer server and no analytics.
+```
+
+The yellow "may require an in-depth review" warning appears for any extension with host permissions. It only means the review can take longer; nothing needs changing.
+
+**Are you using remote code?** Pick *No, I am not using remote code*. The Justification box below it then stays greyed out; leave it empty.
 
 **Data usage.** Tick these four. It is safer to declare too much than too little, because under-declaring is a common reason for rejection:
 - **Personally identifiable information:** senders' names in the messages sent, and anything the user writes in "About me"
