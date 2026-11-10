@@ -15,6 +15,7 @@ A Chrome/Edge extension that refines your WhatsApp Web drafts with Claude or Ope
 - **💡 Explain:** hover over any message (yours too) and click 💡. A private panel explains what the message or screenshot shows, with a **📋 Copy** button. Nothing is put in the message box or sent.
 - Works with an **Anthropic (Claude) or OpenAI API key**, or both: pick the main one, and the other is used as a backup if the main one fails (bad key, out of credit, rate limit, outage). The message toast then says "via … (backup)"
 - ✨ keeps @mentions as real tags (if one can't be kept, the toast tells you to re-tag it)
+- 💬 replies can tag people as real tags, if someone has already tagged them in the messages on screen; anyone else is written as a plain name
 - Never sends anything for you: you review the result and press Enter yourself
 - **Undo** in the toast, or Ctrl+Z
 

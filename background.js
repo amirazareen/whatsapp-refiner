@@ -104,9 +104,9 @@ function maskMentions(wa, mentions) {
 }
 
 // Placeholders back to names (shown text) and markers (pasted as real tags); a dropped tag goes first.
-function unmaskMentions(text, mentions) {
+function unmaskMentions(text, mentions, prependMissing = true) {
   const missing = mentions.map((_, i) => `{M${i + 1}}`).filter((p) => !text.includes(p));
-  const full = missing.length ? `${missing.join(" ")} ${text}` : text;
+  const full = prependMissing && missing.length ? `${missing.join(" ")} ${text}` : text;
   const swap = (key) => mentions.reduce((t, m, i) => t.split(`{M${i + 1}}`).join(m[key]), full);
   return { text: swap("name"), wa: swap("token") };
 }
@@ -315,7 +315,22 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     return true;
   }
   if (msg?.type === "draftReply") {
-    callAI(REPLY_SYSTEM_PROMPT, replyUserContent(msg)).then(sendResponse);
+    const mentions = msg.mentions?.length ? msg.mentions : null;
+    const system = mentions
+      ? `${REPLY_SYSTEM_PROMPT} To tag someone, write their placeholder exactly: ` +
+        mentions.map((m, i) => `{M${i + 1}} = ${m.name}`).join(", ") +
+        ". Only these people can be tagged: write anyone else's name without @."
+      : REPLY_SYSTEM_PROMPT;
+    callAI(system, replyUserContent(msg))
+      .then((res) => {
+        if (!mentions || res.error) return res;
+        // A bare "@Name" would look like a tag but notify no one, so drop its @.
+        const plain = res.text.replace(/(^|\s)@(?=\p{L})/gu, "$1");
+        const untagged = plain !== res.text ? { untagged: true } : {};
+        if (!/\{M\d+\}/.test(plain)) return { ...res, text: plain, ...untagged };
+        return { ...res, ...unmaskMentions(plain, mentions, false), ...untagged };
+      })
+      .then(sendResponse);
     return true;
   }
   if (msg?.type === "openOptions") {

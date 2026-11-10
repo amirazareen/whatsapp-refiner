@@ -530,6 +530,19 @@
     return h?.querySelector("span[title]")?.getAttribute("title") || h?.querySelector('[dir="auto"]')?.textContent || "";
   }
 
+  // People tagged in the loaded messages, with the hidden marker a real tag needs.
+  // shortcut: only people someone already tagged here; others stay plain names.
+  function chatMentions() {
+    const seen = new Map();
+    for (const s of chatPane().querySelectorAll(`[role="row"] ${TAG}`)) {
+      const token = s.getAttribute("data-app-text-template");
+      if (/^​[^​\s]+@[a-z.]+​$/i.test(token) && !seen.has(token)) {
+        seen.set(token, { token, name: s.getAttribute("data-plain-text") || textOf(s) });
+      }
+    }
+    return [...seen.values()];
+  }
+
   async function draftReplyTo(row) {
     if (busy) return;
     const editor = findEditor();
@@ -542,7 +555,8 @@
     setBusy(true);
     bubble.classList.add("wr-target");
     try {
-      const res = await askBackground({ type: "draftReply", ...(await replyContext(row)) });
+      const mentions = chatMentions();
+      const res = await askBackground({ type: "draftReply", ...(await replyContext(row)), mentions });
       if (res.error) return showError(res);
       if (chatTitle() !== chat) return toast("You switched chats, so the drafted reply was dropped.");
 
@@ -551,7 +565,11 @@
         toast("You typed while the reply was drafting, so your text was left as is.");
         return;
       }
-      await insertWithUndo(ed, res.text, previous, `Reply drafted. Review it, then press Enter to send.${via(res)}`);
+      const note = res.untagged ? " Tag anyone else yourself." : "";
+      await insertWithUndo(ed, res.text, previous, `Reply drafted. Review it, then press Enter to send.${note}${via(res)}`, {
+        wa: res.wa,
+        mentions: mentions.filter((m) => res.wa?.includes(m.token)),
+      });
     } finally {
       bubble.classList.remove("wr-target");
       setBusy(false);
