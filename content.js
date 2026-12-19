@@ -448,8 +448,10 @@
     toast(doneMessage, {
       action: "Undo",
       onAction: async () => {
-        // Only undo in the same box, and only if it still holds what we put there.
-        if (!ed.isConnected || norm(getDraft(ed)) !== norm(text)) return toast("The text changed since, so Undo was skipped.");
+        // Only undo in the same box, and only if it still holds what we put there
+        // (same comparison setDraft verified the insert with, so emoji rendering doesn't block it).
+        const key = loose(text) !== loose(previous) ? loose : norm;
+        if (!ed.isConnected || key(getDraft(ed)) !== key(text)) return toast("The text changed since, so Undo was skipped.");
         if (!(await setDraft(ed, previous, previousWa, wa))) toast("Couldn't undo. Try Ctrl+Z.");
       },
       duration: 8000,
