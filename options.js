@@ -6,14 +6,17 @@ function status(text, kind = "") {
   el.className = kind;
 }
 
+// A saved model that's no longer in the list shows as its successor, so saving doesn't drop it.
+const NEWER = { "claude-sonnet-5-5": "claude-sonnet-5-6", "claude-opus-5-5": "claude-opus-5-6", "gpt-6.1-sol": "gpt-6.2-sol" };
+
 const KEYS = ["apiKey", "openaiKey", "mainProvider", "defaultTone", "model", "openaiModel", "refineContext", "aboutMe"];
 chrome.storage.local.get(KEYS, (s) => {
   $("apiKey").value = s.apiKey || "";
   $("openaiKey").value = s.openaiKey || "";
   $("mainProvider").value = s.mainProvider || "anthropic";
-  $("openaiModel").value = s.openaiModel || "gpt-6-luna";
+  $("openaiModel").value = NEWER[s.openaiModel] || s.openaiModel || "gpt-6-luna";
   $("defaultTone").value = s.defaultTone || "polished";
-  $("model").value = s.model || "claude-haiku-5-5";
+  $("model").value = NEWER[s.model] || s.model || "claude-haiku-5-5";
   $("refineContext").checked = s.refineContext !== false;
   $("aboutMe").value = s.aboutMe || "";
 });
