@@ -20,6 +20,10 @@ A Chrome/Edge extension that refines your WhatsApp Web drafts with Claude or Ope
 
 ## Install
 
+**From the Chrome Web Store:** [Text Refiner for WhatsApp Web](https://chromewebstore.google.com/detail/effcjbfobahconhichjelgpikjadppcm). Click **Add to Chrome** (in Edge, first allow extensions from other stores when it asks), then follow steps 4 and 5 below.
+
+**From this folder (for development):**
+
 1. Open `chrome://extensions` (or `edge://extensions`).
 2. Turn on **Developer mode**.
 3. Click **Load unpacked** and pick this folder.
