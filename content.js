@@ -21,11 +21,13 @@
   // Tone is remembered per chat (by chat name); new chats use the default.
   let defaultTone = "polished";
   let chatTones = {};
+  let chatNotes = {};
   let lastChat = null;
 
-  chrome.storage.local.get(["defaultTone", "chatTones"], (s) => {
+  chrome.storage.local.get(["defaultTone", "chatTones", "chatNotes"], (s) => {
     defaultTone = s.defaultTone || "polished";
     chatTones = s.chatTones || {};
+    chatNotes = s.chatNotes || {};
     lastChat = null; // re-apply now that the saved tones are loaded
     applyChatTone();
   });
@@ -48,6 +50,18 @@
     if (!chat) return; // no name found: don't make every chat share one tone
     chatTones[chat] = tone;
     chrome.storage.local.set({ chatTones });
+  }
+
+  // Note per chat, sent to the AI with every request in that chat.
+  function editChatNote() {
+    const chat = chatTitle();
+    if (!chat) return toast("Couldn't read this chat's name.");
+    const next = window.prompt("Note about this chat (e.g. my boss; reply in BM). Leave empty to remove.", chatNotes[chat] || "");
+    if (next === null) return;
+    const value = next.trim().slice(0, 300);
+    if (value) chatNotes[chat] = value;
+    else delete chatNotes[chat];
+    chrome.storage.local.set({ chatNotes });
   }
 
   // ---- Finding and reading the compose box ----
@@ -495,6 +509,7 @@
         text: original,
         tone: currentTone,
         variants,
+        chatNote: chatNotes[chatTitle()],
         ...(copied || {}),
         ...(await refineContext(editor)),
       });
@@ -544,7 +559,7 @@
     try {
       // Typed text is the intent; copy it first so Undo can restore its tags.
       const copied = editor.querySelector(TAG) ? await copyDraft(editor) : null;
-      const res = await askBackground({ type: "draftReply", intent: previous, ...(await replyContext(row)) });
+      const res = await askBackground({ type: "draftReply", intent: previous, chatNote: chatNotes[chat], ...(await replyContext(row)) });
       if (res.error) return showError(res);
       if (chatTitle() !== chat) return toast("You switched chats, so the drafted reply was dropped.");
 
@@ -862,6 +877,13 @@
       b.title = "Catch me up: summarise this chat";
       b.addEventListener("click", summarizeChat);
       header.append(b);
+      const n = document.createElement("button");
+      n.type = "button";
+      n.className = "wr-catchup wr-note";
+      n.textContent = "🗒";
+      n.title = "Note about this chat";
+      n.addEventListener("click", editChatNote);
+      header.append(n);
     }
     let added = false;
     for (const ed of allEditors()) {
