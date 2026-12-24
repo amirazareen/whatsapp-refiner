@@ -52,16 +52,16 @@
     <div class="hint">Used first when both keys are set. The other is the backup, used only when the main one fails. With one key, that one is always used.</div>
 
     <label for="defaultTone">Default tone</label>
-    <select id="defaultTone">
-      <option value="polished">Polished</option>
-      <option value="friendly">Friendly</option>
-      <option value="concise">Concise</option>
-      <option value="formal">Formal</option>
-      <option value="grammar">Fix grammar only</option>
-      <option value="to_en">→ English</option>
-      <option value="to_ms">→ Bahasa Melayu</option>
-    </select>
+    <select id="defaultTone"></select>
     <div class="hint">Each chat remembers the last tone you picked there; this is the tone for chats you haven't set.</div>
+
+    <label for="customTones">Custom tones</label>
+    <textarea id="customTones" rows="3" placeholder="Manglish: casual Malaysian English"></textarea>
+    <div class="hint">One per line, as Name: instruction.</div>
+
+    <label for="languages">Translate languages</label>
+    <input id="languages" placeholder="English, Bahasa Melayu">
+    <div class="hint">Comma-separated.</div>
 
     <label for="aboutMe">About me</label>
     <textarea id="aboutMe" rows="3" placeholder="e.g. I work in IT support. Keep work replies short and friendly."></textarea>
@@ -94,6 +94,7 @@
     </div>
     <div id="status"></div>
   </main>
+  <script src="shared.js"></script>
   <script src="options.js"></script>
 </body>
 </html>
