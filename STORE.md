@@ -7,7 +7,7 @@ Copy-paste answers for the Developer Dashboard (https://chrome.google.com/websto
 Commit everything first, then from this folder run:
 
 ```bash
-git archive --format=zip -o text-refiner.zip HEAD manifest.json background.js shared.js content.js content.css options.html options.js icons
+git archive --format=zip -o text-refiner.zip HEAD manifest.json background.js shared.js page.js content.js content.css options.html options.js icons
 ```
 
 Upload `text-refiner.zip`. Only committed files go in, without tests or docs. Raise `version` in `manifest.json` before every new upload.
