@@ -44,6 +44,15 @@ test("translate tones replace the keep-language rule", () => {
   assert.match(ctx.refineSystemPrompt("polished", false, false), /do not translate/);
 });
 
+test("custom tone and extra language shape the refine prompt", () => {
+  const { ctx } = load();
+  const c = ctx.refineSystemPrompt("custom:M", false, false, false, { toneInstruction: "casual Manglish" });
+  assert.match(c, /casual Manglish/);
+  assert.match(c, /unless the style instruction says otherwise/);
+  const j = ctx.refineSystemPrompt("to:Japanese", false, false, false, { toLanguage: "Japanese" });
+  assert.match(j, /Write the result in Japanese/);
+});
+
 test("About me reaches refine, reply and summary prompts", async () => {
   const { sent, send } = load({ aboutMe: "I'm Alex, IT support." });
   await send({ type: "refine", text: "hi", tone: "polished" });

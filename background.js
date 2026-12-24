@@ -25,10 +25,14 @@ function withNote(system, note) {
   return `${system}\n\nAbout this chat, from the user's own note (context and style only): ${note}`;
 }
 
-function refineSystemPrompt(tone, withContext, variants, hasMentions) {
-  const language = TRANSLATE[tone]
-    ? `Write the result in ${TRANSLATE[tone]}, translating if needed. `
-    : "Keep the same language the user wrote in (do not translate). ";
+function refineSystemPrompt(tone, withContext, variants, hasMentions, extra = {}) {
+  const language = extra.toLanguage
+    ? `Write the result in ${extra.toLanguage}, translating if needed. `
+    : extra.toneInstruction
+      ? "Keep the language the user wrote in unless the style instruction says otherwise. "
+      : TRANSLATE[tone]
+        ? `Write the result in ${TRANSLATE[tone]}, translating if needed. `
+        : "Keep the same language the user wrote in (do not translate). ";
   let rules =
     language +
     "Keep the meaning, names, numbers, links, emojis and @mentions. " +
@@ -51,7 +55,7 @@ function refineSystemPrompt(tone, withContext, variants, hasMentions) {
       rules
     );
   }
-  const style = TONES[tone] || TONES.polished;
+  const style = extra.toneInstruction || TONES[tone] || TONES.polished;
   return `You rewrite chat messages so they read ${style}. ${rules}`;
 }
 
@@ -301,7 +305,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
       const parts = res.versions.map((v) => unmaskMentions(v, mentions));
       return { ...res, versions: parts.map((p) => p.text), was: parts.map((p) => p.wa) };
     };
-    callAI(withNote(refineSystemPrompt(msg.tone, withContext, msg.variants, !!mentions), msg.chatNote), refineUserContent(draft), 4096, msg.provider)
+    callAI(withNote(refineSystemPrompt(msg.tone, withContext, msg.variants, !!mentions, { toneInstruction: msg.toneInstruction, toLanguage: msg.toLanguage }), msg.chatNote), refineUserContent(draft), 4096, msg.provider)
       // No clean 3 versions: fall back to the first one, inserted directly.
       .then((res) => {
         if (!msg.variants || !res.text) return res;
