@@ -3,7 +3,7 @@
 // Alt+R hotkey, and a 💬 draft-reply button on incoming messages.
 
 (() => {
-  const TONES = [
+  const BUILT_IN_TONES = [
     ["polished", "Polished"],
     ["friendly", "Friendly"],
     ["concise", "Concise"],
@@ -13,6 +13,28 @@
     ["to_ms", "→ Bahasa Melayu"],
   ];
   const toneLabel = (v) => (TONES.find(([k]) => k === v) || TONES[0])[1];
+  // Built-ins, then the languages and custom tones from settings (set in the storage callback).
+  let TONES = BUILT_IN_TONES;
+  let customTones = "";
+  let languages = "";
+  function buildTones() {
+    TONES = [
+      ...BUILT_IN_TONES,
+      ...translateTones(languages).map((t) => [t.value, t.label]),
+      ...parseCustomTones(customTones).map((t) => [t.value, t.label]),
+    ];
+  }
+  function fillToneOptions(select) {
+    select.replaceChildren(
+      ...TONES.map(([value, label]) => {
+        const opt = document.createElement("option");
+        opt.value = value;
+        opt.textContent = label;
+        return opt;
+      })
+    );
+  }
+  const validTone = (v) => (TONES.some(([k]) => k === v) ? v : null);
 
   let currentTone = "polished";
   let busy = false;
@@ -24,10 +46,14 @@
   let chatNotes = {};
   let lastChat = null;
 
-  chrome.storage.local.get(["defaultTone", "chatTones", "chatNotes"], (s) => {
+  chrome.storage.local.get(["defaultTone", "chatTones", "chatNotes", "customTones", "languages"], (s) => {
     defaultTone = s.defaultTone || "polished";
     chatTones = s.chatTones || {};
     chatNotes = s.chatNotes || {};
+    customTones = s.customTones || "";
+    languages = s.languages || "";
+    buildTones();
+    document.querySelectorAll(".wr-tone").forEach(fillToneOptions); // pills may already exist
     lastChat = null; // re-apply now that the saved tones are loaded
     applyChatTone();
   });
@@ -41,7 +67,8 @@
       closeSummary();
     }
     lastChat = chat;
-    currentTone = (chat && chatTones[chat]) || defaultTone;
+    // A saved tone that was deleted or renamed in settings falls back to the default.
+    currentTone = (chat && validTone(chatTones[chat])) || validTone(defaultTone) || "polished";
     syncToneUI();
   }
 
@@ -509,6 +536,7 @@
         text: original,
         tone: currentTone,
         variants,
+        ...toneExtra(currentTone, customTones, languages),
         chatNote: chatNotes[chatTitle()],
         ...(copied || {}),
         ...(await refineContext(editor)),
@@ -820,12 +848,7 @@
     const select = document.createElement("select");
     select.className = "wr-tone";
     select.setAttribute("aria-label", "Refine tone");
-    for (const [value, label] of TONES) {
-      const opt = document.createElement("option");
-      opt.value = value;
-      opt.textContent = label;
-      select.appendChild(opt);
-    }
+    fillToneOptions(select);
     select.addEventListener("change", () => {
       currentTone = select.value;
       saveChatTone(currentTone);
