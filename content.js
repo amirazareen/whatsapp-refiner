@@ -542,7 +542,9 @@
     setBusy(true);
     bubble.classList.add("wr-target");
     try {
-      const res = await askBackground({ type: "draftReply", ...(await replyContext(row)) });
+      // Typed text is the intent; copy it first so Undo can restore its tags.
+      const copied = editor.querySelector(TAG) ? await copyDraft(editor) : null;
+      const res = await askBackground({ type: "draftReply", intent: previous, ...(await replyContext(row)) });
       if (res.error) return showError(res);
       if (chatTitle() !== chat) return toast("You switched chats, so the drafted reply was dropped.");
 
@@ -551,7 +553,7 @@
         toast("You typed while the reply was drafting, so your text was left as is.");
         return;
       }
-      await insertWithUndo(ed, res.text, previous, `Reply drafted. Review it, then press Enter to send.${via(res)}`);
+      await insertWithUndo(ed, res.text, previous, `Reply drafted. Review it, then press Enter to send.${via(res)}`, { previousWa: copied?.wa });
     } finally {
       bubble.classList.remove("wr-target");
       setBusy(false);
