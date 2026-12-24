@@ -927,7 +927,7 @@
       const n = document.createElement("button");
       n.type = "button";
       n.className = "wr-catchup wr-note";
-      n.textContent = "🗒";
+      n.textContent = "🗒️";
       n.title = "Note about this chat";
       n.addEventListener("click", editChatNote);
       header.append(n);
