@@ -592,11 +592,18 @@
       const tags = copied
         ? { previousWa: copied.wa, mentions: copied.mentions }
         : { mentions: [...new Set(spans.map(textOf))].map((name) => ({ token: null, name })) };
+      // The sender's id comes from page.js; no id (one-to-one chat, failed lookup) or my own message: no tag.
+      const who = readMessage(row);
+      const target = row.querySelector('[data-testid^="conv-msg-"]') || row;
+      target.dispatchEvent(new CustomEvent("wr-sender", { bubbles: true }));
+      const senderId = target.getAttribute("data-wr-sender");
+      const tagged = !who.fromMe && senderId && who.sender ? { id: senderId, name: "@" + who.sender } : null;
       const res = await askBackground({
         type: "draftReply",
         intent: previous,
         chatNote: chatNotes[chat],
         ...(copied || {}),
+        ...(tagged ? { tagging: who.sender } : {}),
         ...(await replyContext(row)),
       });
       if (res.error) return showError(res);
@@ -607,7 +614,13 @@
         toast("You typed while the reply was drafting, so your text was left as is.");
         return;
       }
-      await insertWithUndo(ed, res.text, previous, `Reply drafted. Review it, then press Enter to send.${via(res)}`, { ...tags, wa: res.wa });
+      let out = { text: res.text, wa: res.wa };
+      if (tagged) {
+        out = prependTag(res.text, res.wa, tagged.name, tagged.id);
+        // Only a tag we added needs the re-tag check: an already typed tag is counted in tags.mentions.
+        if (out.text !== res.text) tags.mentions.push({ token: out.token, name: tagged.name });
+      }
+      await insertWithUndo(ed, out.text, previous, `Reply drafted. Review it, then press Enter to send.${via(res)}`, { ...tags, wa: out.wa });
     } finally {
       bubble.classList.remove("wr-target");
       setBusy(false);

@@ -329,9 +329,10 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     // Tags in the typed intent are masked like in refine, so they stay real tags.
     const mentions = msg.mentions?.length ? msg.mentions : null;
     const ask = mentions ? { ...msg, intent: maskMentions(msg.wa, mentions) } : msg;
-    const system = mentions
+    let system = mentions
       ? `${REPLY_SYSTEM_PROMPT} Placeholders like {M1} in <my_intent> are @mentions: keep each one exactly as written.`
       : REPLY_SYSTEM_PROMPT;
+    if (msg.tagging) system += ` The reply will start with a tag of ${msg.tagging}; don't open with their name.`;
     callAI(withNote(system, msg.chatNote), replyUserContent(ask))
       .then((res) => (mentions && !res.error ? { ...res, ...unmaskMentions(res.text, mentions) } : res))
       .then(sendResponse);

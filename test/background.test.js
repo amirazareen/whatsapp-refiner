@@ -271,3 +271,11 @@ test("a tag in the typed intent survives the drafted reply", async () => {
   // The AI dropped the tag: it goes back in front.
   assert.equal((await load({}, "sorry, can't").send(msg)).text, "@Sam sorry, can't");
 });
+
+test("tagging: the reply prompt says it starts with that tag, and not their name", async () => {
+  const { sent, send } = load();
+  await send({ type: "draftReply", messages: [{ fromMe: false, text: "free?" }], targetIndex: 0, tagging: "Sam" });
+  await send({ type: "draftReply", messages: [{ fromMe: false, text: "free?" }], targetIndex: 0 });
+  assert.match(sent[0].system, /The reply will start with a tag of Sam; don't open with their name\./);
+  assert.doesNotMatch(sent[1].system, /tag of/);
+});
