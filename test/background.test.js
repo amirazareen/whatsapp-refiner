@@ -256,3 +256,18 @@ test("chat note reaches refine and reply, not summary", async () => {
   assert.match(sent[1].system, /About this chat.*my boss/);
   assert.doesNotMatch(sent[2].system, /About this chat/);
 });
+
+test("a tag in the typed intent survives the drafted reply", async () => {
+  const token = "\u200b123@lid\u200b";
+  const msg = { type: "draftReply", messages: [{ fromMe: false, text: "free?" }], targetIndex: 0,
+    intent: "@Sam say no", wa: `${token} say no`, mentions: [{ token, name: "@Sam" }] };
+  const { sent, send } = load({}, "{M1} sorry, can't");
+  const res = await send(msg);
+  const asked = JSON.stringify(sent[0].messages);
+  assert.match(asked, /\{M1\} say no/);
+  assert.doesNotMatch(asked, /123@lid/);
+  assert.equal(res.text, "@Sam sorry, can't");
+  assert.equal(res.wa, `${token} sorry, can't`);
+  // The AI dropped the tag: it goes back in front.
+  assert.equal((await load({}, "sorry, can't").send(msg)).text, "@Sam sorry, can't");
+});

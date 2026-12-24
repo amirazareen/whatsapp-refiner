@@ -326,7 +326,15 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     return true;
   }
   if (msg?.type === "draftReply") {
-    callAI(withNote(REPLY_SYSTEM_PROMPT, msg.chatNote), replyUserContent(msg)).then(sendResponse);
+    // Tags in the typed intent are masked like in refine, so they stay real tags.
+    const mentions = msg.mentions?.length ? msg.mentions : null;
+    const ask = mentions ? { ...msg, intent: maskMentions(msg.wa, mentions) } : msg;
+    const system = mentions
+      ? `${REPLY_SYSTEM_PROMPT} Placeholders like {M1} in <my_intent> are @mentions: keep each one exactly as written.`
+      : REPLY_SYSTEM_PROMPT;
+    callAI(withNote(system, msg.chatNote), replyUserContent(ask))
+      .then((res) => (mentions && !res.error ? { ...res, ...unmaskMentions(res.text, mentions) } : res))
+      .then(sendResponse);
     return true;
   }
   if (msg?.type === "openOptions") {

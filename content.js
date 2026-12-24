@@ -585,9 +585,20 @@
     setBusy(true);
     bubble.classList.add("wr-target");
     try {
-      // Typed text is the intent; copy it first so Undo can restore its tags.
-      const copied = editor.querySelector(TAG) ? await copyDraft(editor) : null;
-      const res = await askBackground({ type: "draftReply", intent: previous, chatNote: chatNotes[chat], ...(await replyContext(row)) });
+      // Typed text is the intent; its tags go in WhatsApp's format so the reply and Undo keep them.
+      const spans = Array.from(editor.querySelectorAll(TAG));
+      const copied = spans.length ? await copyDraft(editor) : null;
+      // Format missing: insert as plain text, and the tag check in insertWithUndo warns.
+      const tags = copied
+        ? { previousWa: copied.wa, mentions: copied.mentions }
+        : { mentions: [...new Set(spans.map(textOf))].map((name) => ({ token: null, name })) };
+      const res = await askBackground({
+        type: "draftReply",
+        intent: previous,
+        chatNote: chatNotes[chat],
+        ...(copied || {}),
+        ...(await replyContext(row)),
+      });
       if (res.error) return showError(res);
       if (chatTitle() !== chat) return toast("You switched chats, so the drafted reply was dropped.");
 
@@ -596,7 +607,7 @@
         toast("You typed while the reply was drafting, so your text was left as is.");
         return;
       }
-      await insertWithUndo(ed, res.text, previous, `Reply drafted. Review it, then press Enter to send.${via(res)}`, { previousWa: copied?.wa });
+      await insertWithUndo(ed, res.text, previous, `Reply drafted. Review it, then press Enter to send.${via(res)}`, { ...tags, wa: res.wa });
     } finally {
       bubble.classList.remove("wr-target");
       setBusy(false);
