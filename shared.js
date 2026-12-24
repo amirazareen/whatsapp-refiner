@@ -64,3 +64,11 @@ function newSince(keys, mark) {
   }
   return 0;
 }
+
+// Puts a real tag at the start of a reply: `text` gets the name, `wa` (WhatsApp's clipboard format) the hidden marker.
+// If `wa` already has this tag, nothing changes, so a typed tag isn't doubled.
+function prependTag(text, wa, name, id) {
+  const token = "\u200b" + id + "\u200b";
+  if (wa && wa.includes(token)) return { text, wa, token };
+  return { text: name + " " + text, wa: token + " " + (wa || text), token };
+}

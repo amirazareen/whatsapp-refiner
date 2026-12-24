@@ -8,7 +8,7 @@ const vm = require("vm");
 
 const ctx = {};
 vm.runInNewContext(fs.readFileSync(path.join(__dirname, "..", "shared.js"), "utf8"), ctx);
-const { parseCustomTones, translateTones, toneExtra, textHash, newSince } = ctx;
+const { parseCustomTones, translateTones, toneExtra, textHash, newSince, prependTag } = ctx;
 
 test("parseCustomTones: one tone per line, skips bad lines", () => {
   const tones = parseCustomTones("Manglish: casual Malaysian English\nbad line\n: x");
@@ -81,4 +81,23 @@ test("newSince: mark not found gives 0", () => {
 test("newSince: mark found gives index after it", () => {
   assert.equal(newSince(["a", "b", "c"], textHash("b")), 2);
   assert.equal(newSince(["a", "b", "c"], textHash("c")), 3);
+});
+
+test("prependTag: name in the text, WhatsApp marker in the draft", () => {
+  const r = ctx.prependTag("hi", undefined, "@Sam", "1@lid");
+  assert.equal(r.text, "@Sam hi");
+  assert.equal(r.wa, "\u200b1@lid\u200b hi");
+  assert.equal(r.token, "\u200b1@lid\u200b");
+});
+
+test("prependTag: a wa that already has the tag is left alone", () => {
+  const wa = "\u200b1@lid\u200b hi";
+  const r = ctx.prependTag("hi", wa, "@Sam", "1@lid");
+  assert.equal(r.text, "hi");
+  assert.equal(r.wa, wa);
+});
+
+test("prependTag: keeps the other tags in wa", () => {
+  const r = ctx.prependTag("hi", "\u200b2@lid\u200b yo", "@Sam", "1@lid");
+  assert.equal(r.wa, "\u200b1@lid\u200b \u200b2@lid\u200b yo");
 });
