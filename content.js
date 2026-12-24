@@ -9,8 +9,6 @@
     ["concise", "Concise"],
     ["formal", "Formal"],
     ["grammar", "Fix grammar only"],
-    ["to_en", "→ English"],
-    ["to_ms", "→ Bahasa Melayu"],
   ];
   const toneLabel = (v) => (TONES.find(([k]) => k === v) || TONES[0])[1];
   // Built-ins, then the languages and custom tones from settings (set in the storage callback).
@@ -721,7 +719,7 @@
   }
 
   // Stable key per message: WhatsApp's id if it has one, else time|sender|text.
-  const MSG_ID_SEL = '[data-id], [data-testid^="conv-msg-"]';
+  const MSG_ID_SEL = '[data-id^="false_"], [data-id^="true_"], [data-testid^="conv-msg-"]';
   function messageKey(row) {
     const el = row.matches(MSG_ID_SEL) ? row : row.querySelector(MSG_ID_SEL);
     const id = el?.getAttribute("data-id") || el?.getAttribute("data-testid") || "";

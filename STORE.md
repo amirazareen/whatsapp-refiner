@@ -58,7 +58,7 @@ AI writing help inside WhatsApp Web: it refines the user's drafts and, on reques
 
 **Permission justification.** The dashboard has two boxes:
 
-*storage justification* (163 characters):
+*storage justification* (233 characters):
 
 ```
 Saves the user's settings locally: API keys, chosen models and provider, default tone, "About me" note, chat-context switch, custom tones and translate languages, and per chat the remembered tone, the user's note and a catch-up mark.
