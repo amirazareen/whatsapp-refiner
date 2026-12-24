@@ -230,3 +230,10 @@ test("draft reply still ends with the reply request", async () => {
   await send({ type: "draftReply", messages: [{ fromMe: false, text: "hi" }], targetIndex: 0 });
   assert.match(sent[0].messages[0].content.at(-1).text, /Draft my reply to the TARGET message\./);
 });
+
+test("a typed intent steers the drafted reply", async () => {
+  const { sent, send } = load();
+  await send({ type: "draftReply", messages: [{ fromMe: false, text: "free?" }], targetIndex: 0, intent: "say no, offer Friday" });
+  assert.match(JSON.stringify(sent[0].messages), /<my_intent>/);
+  assert.match(JSON.stringify(sent[0].messages), /say no, offer Friday/);
+});
