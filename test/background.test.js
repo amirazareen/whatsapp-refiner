@@ -44,6 +44,15 @@ test("translate tones replace the keep-language rule", () => {
   assert.match(ctx.refineSystemPrompt("polished", false, false), /do not translate/);
 });
 
+test("custom tone and extra language shape the refine prompt", () => {
+  const { ctx } = load();
+  const c = ctx.refineSystemPrompt("custom:M", false, false, false, { toneInstruction: "casual Manglish" });
+  assert.match(c, /casual Manglish/);
+  assert.match(c, /unless the style instruction says otherwise/);
+  const j = ctx.refineSystemPrompt("to:Japanese", false, false, false, { toLanguage: "Japanese" });
+  assert.match(j, /Write the result in Japanese/);
+});
+
 test("About me reaches refine, reply and summary prompts", async () => {
   const { sent, send } = load({ aboutMe: "I'm Alex, IT support." });
   await send({ type: "refine", text: "hi", tone: "polished" });
@@ -247,4 +256,44 @@ test("draft reply without placeholders adds no tags and keeps emails", async () 
   assert.equal(r.text, "Mail a@b.com");
   assert.equal(r.wa, undefined);
   assert.equal(r.untagged, undefined);
+});
+
+test("a typed intent steers the drafted reply", async () => {
+  const { sent, send } = load();
+  await send({ type: "draftReply", messages: [{ fromMe: false, text: "free?" }], targetIndex: 0, intent: "say no, offer Friday" });
+  assert.match(JSON.stringify(sent[0].messages), /<my_intent>/);
+  assert.match(JSON.stringify(sent[0].messages), /say no, offer Friday/);
+});
+
+test("chat note reaches refine and reply, not summary", async () => {
+  const { sent, send } = load();
+  await send({ type: "refine", text: "hi", tone: "polished", chatNote: "my boss" });
+  await send({ type: "draftReply", messages: [{ fromMe: false, text: "hi" }], targetIndex: 0, chatNote: "my boss" });
+  await send({ type: "summarize", messages: [{ fromMe: false, text: "hi" }] });
+  assert.match(sent[0].system, /About this chat.*my boss/);
+  assert.match(sent[1].system, /About this chat.*my boss/);
+  assert.doesNotMatch(sent[2].system, /About this chat/);
+});
+
+test("a tag in the typed intent survives the drafted reply", async () => {
+  const token = "\u200b123@lid\u200b";
+  const msg = { type: "draftReply", messages: [{ fromMe: false, text: "free?" }], targetIndex: 0,
+    intent: "@Sam say no", wa: `${token} say no`, mentions: [{ token, name: "@Sam" }], typed: 1 };
+  const { sent, send } = load({}, "{M1} sorry, can't");
+  const res = await send(msg);
+  const asked = JSON.stringify(sent[0].messages);
+  assert.match(asked, /\{M1\} say no/);
+  assert.doesNotMatch(asked, /123@lid/);
+  assert.equal(res.text, "@Sam sorry, can't");
+  assert.equal(res.wa, `${token} sorry, can't`);
+  // The AI dropped the tag: it goes back in front.
+  assert.equal((await load({}, "sorry, can't").send(msg)).text, "@Sam sorry, can't");
+});
+
+test("tagging: the reply prompt says it starts with that tag, and not their name", async () => {
+  const { sent, send } = load();
+  await send({ type: "draftReply", messages: [{ fromMe: false, text: "free?" }], targetIndex: 0, tagging: "Sam" });
+  await send({ type: "draftReply", messages: [{ fromMe: false, text: "free?" }], targetIndex: 0 });
+  assert.match(sent[0].system, /The reply will start with a tag of Sam; don't open with their name\./);
+  assert.doesNotMatch(sent[1].system, /tag of/);
 });

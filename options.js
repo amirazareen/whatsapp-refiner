@@ -9,17 +9,39 @@ function status(text, kind = "") {
 // A saved model that's no longer in the list shows as its successor, so saving doesn't drop it.
 const NEWER = { "claude-sonnet-5-5": "claude-sonnet-5-6", "claude-opus-5-5": "claude-opus-5-6", "gpt-6.1-sol": "gpt-6.2-sol" };
 
-const KEYS = ["apiKey", "openaiKey", "mainProvider", "defaultTone", "model", "openaiModel", "refineContext", "aboutMe"];
+const KEYS = ["apiKey", "openaiKey", "mainProvider", "defaultTone", "model", "openaiModel", "refineContext", "aboutMe", "customTones", "languages"];
 chrome.storage.local.get(KEYS, (s) => {
   $("apiKey").value = s.apiKey || "";
   $("openaiKey").value = s.openaiKey || "";
   $("mainProvider").value = s.mainProvider || "anthropic";
   $("openaiModel").value = NEWER[s.openaiModel] || s.openaiModel || "gpt-6-luna";
-  $("defaultTone").value = s.defaultTone || "polished";
   $("model").value = NEWER[s.model] || s.model || "claude-haiku-5-5";
   $("refineContext").checked = s.refineContext !== false;
   $("aboutMe").value = s.aboutMe || "";
+  $("customTones").value = s.customTones || "";
+  $("languages").value = s.languages || "";
+  fillTones(s.defaultTone || "polished");
 });
+
+// Built-in tones, then translate and custom tones from settings. Keeps `current` if still listed.
+function fillTones(current) {
+  const tones = [
+    { value: "polished", label: "Polished" },
+    { value: "friendly", label: "Friendly" },
+    { value: "concise", label: "Concise" },
+    { value: "formal", label: "Formal" },
+    { value: "grammar", label: "Fix grammar only" },
+    ...translateTones($("languages").value),
+    ...parseCustomTones($("customTones").value),
+  ];
+  $("defaultTone").replaceChildren(...tones.map((t) => {
+    const option = document.createElement("option");
+    option.value = t.value;
+    option.textContent = t.label;
+    return option;
+  }));
+  $("defaultTone").value = tones.some((t) => t.value === current) ? current : "polished";
+}
 
 async function save() {
   await chrome.storage.local.set({
@@ -31,12 +53,16 @@ async function save() {
     model: $("model").value,
     refineContext: $("refineContext").checked,
     aboutMe: $("aboutMe").value.trim(),
+    customTones: $("customTones").value.trim(),
+    languages: $("languages").value.trim(),
   });
 }
 
 $("save").addEventListener("click", async () => {
+  // Rebuild first so the saved default tone is one that is still listed.
+  fillTones($("defaultTone").value);
   await save();
-  status("Saved. Reload WhatsApp Web to apply a new default tone.", "ok");
+  status("Saved. Reload WhatsApp Web to apply new tones or languages.", "ok");
 });
 
 $("test").addEventListener("click", async () => {

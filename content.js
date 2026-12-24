@@ -3,16 +3,36 @@
 // Alt+R hotkey, and a 💬 draft-reply button on incoming messages.
 
 (() => {
-  const TONES = [
+  const BUILT_IN_TONES = [
     ["polished", "Polished"],
     ["friendly", "Friendly"],
     ["concise", "Concise"],
     ["formal", "Formal"],
     ["grammar", "Fix grammar only"],
-    ["to_en", "→ English"],
-    ["to_ms", "→ Bahasa Melayu"],
   ];
   const toneLabel = (v) => (TONES.find(([k]) => k === v) || TONES[0])[1];
+  // Built-ins, then the languages and custom tones from settings (set in the storage callback).
+  let TONES = BUILT_IN_TONES;
+  let customTones = "";
+  let languages = "";
+  function buildTones() {
+    TONES = [
+      ...BUILT_IN_TONES,
+      ...translateTones(languages).map((t) => [t.value, t.label]),
+      ...parseCustomTones(customTones).map((t) => [t.value, t.label]),
+    ];
+  }
+  function fillToneOptions(select) {
+    select.replaceChildren(
+      ...TONES.map(([value, label]) => {
+        const opt = document.createElement("option");
+        opt.value = value;
+        opt.textContent = label;
+        return opt;
+      })
+    );
+  }
+  const validTone = (v) => (TONES.some(([k]) => k === v) ? v : null);
 
   let currentTone = "polished";
   let busy = false;
@@ -21,11 +41,19 @@
   // Tone is remembered per chat (by chat name); new chats use the default.
   let defaultTone = "polished";
   let chatTones = {};
+  let chatNotes = {};
+  let catchUpMarks = {};
   let lastChat = null;
 
-  chrome.storage.local.get(["defaultTone", "chatTones"], (s) => {
+  chrome.storage.local.get(["defaultTone", "chatTones", "chatNotes", "catchUpMarks", "customTones", "languages"], (s) => {
     defaultTone = s.defaultTone || "polished";
     chatTones = s.chatTones || {};
+    chatNotes = s.chatNotes || {};
+    catchUpMarks = s.catchUpMarks || {};
+    customTones = s.customTones || "";
+    languages = s.languages || "";
+    buildTones();
+    document.querySelectorAll(".wr-tone").forEach(fillToneOptions); // pills may already exist
     lastChat = null; // re-apply now that the saved tones are loaded
     applyChatTone();
   });
@@ -39,7 +67,8 @@
       closeSummary();
     }
     lastChat = chat;
-    currentTone = (chat && chatTones[chat]) || defaultTone;
+    // A saved tone that was deleted or renamed in settings falls back to the default.
+    currentTone = (chat && validTone(chatTones[chat])) || validTone(defaultTone) || "polished";
     syncToneUI();
   }
 
@@ -48,6 +77,18 @@
     if (!chat) return; // no name found: don't make every chat share one tone
     chatTones[chat] = tone;
     chrome.storage.local.set({ chatTones });
+  }
+
+  // Note per chat, sent to the AI with every request in that chat.
+  function editChatNote() {
+    const chat = chatTitle();
+    if (!chat) return toast("Couldn't read this chat's name.");
+    const next = window.prompt("Note about this chat (e.g. my boss; reply in BM). Leave empty to remove.", chatNotes[chat] || "");
+    if (next === null) return;
+    const value = next.trim().slice(0, 300);
+    if (value) chatNotes[chat] = value;
+    else delete chatNotes[chat];
+    chrome.storage.local.set({ chatNotes });
   }
 
   // ---- Finding and reading the compose box ----
@@ -495,6 +536,8 @@
         text: original,
         tone: currentTone,
         variants,
+        ...toneExtra(currentTone, customTones, languages),
+        chatNote: chatNotes[chatTitle()],
         ...(copied || {}),
         ...(await refineContext(editor)),
       });
@@ -555,8 +598,30 @@
     setBusy(true);
     bubble.classList.add("wr-target");
     try {
-      const mentions = chatMentions();
-      const res = await askBackground({ type: "draftReply", ...(await replyContext(row)), mentions });
+      // Typed text is the intent; its tags go in WhatsApp's format so the reply and Undo keep them.
+      const spans = Array.from(editor.querySelectorAll(TAG));
+      const copied = spans.length ? await copyDraft(editor) : null;
+      // The sender's id comes from page.js; no id (one-to-one chat, failed lookup) or my own message: no tag.
+      const who = readMessage(row);
+      const target = row.querySelector('[data-testid^="conv-msg-"]') || row;
+      target.dispatchEvent(new CustomEvent("wr-sender", { bubbles: true }));
+      const senderId = target.getAttribute("data-wr-sender");
+      const tagged = !who.fromMe && senderId && who.sender ? { id: senderId, name: "@" + who.sender } : null;
+      // Typed tags first, then people tagged on screen (not the sender, who gets the leading tag).
+      const typed = copied?.mentions || [];
+      const skip = new Set(typed.map((m) => m.token));
+      if (tagged) skip.add("\u200b" + tagged.id + "\u200b");
+      const mentions = [...typed, ...chatMentions().filter((m) => !skip.has(m.token))];
+      const res = await askBackground({
+        type: "draftReply",
+        intent: previous,
+        chatNote: chatNotes[chat],
+        wa: copied?.wa,
+        mentions,
+        typed: typed.length,
+        ...(tagged ? { tagging: who.sender } : {}),
+        ...(await replyContext(row)),
+      });
       if (res.error) return showError(res);
       if (chatTitle() !== chat) return toast("You switched chats, so the drafted reply was dropped.");
 
@@ -565,10 +630,20 @@
         toast("You typed while the reply was drafting, so your text was left as is.");
         return;
       }
+      let out = { text: res.text, wa: res.wa };
+      if (tagged) out = prependTag(res.text, res.wa, tagged.name, tagged.id);
+      // Tags the box should end up with, for the re-tag check.
+      const expected = mentions.filter((m) => out.wa?.includes(m.token));
+      if (out.token && !expected.some((m) => m.token === out.token) && out.wa.includes(out.token)) {
+        expected.push({ token: out.token, name: tagged.name });
+      }
+      // WhatsApp's format couldn't be read: the typed tags arrive as plain text, so warn about them.
+      if (spans.length && !copied) expected.push(...[...new Set(spans.map(textOf))].map((name) => ({ token: null, name })));
       const note = res.untagged ? " Tag anyone else yourself." : "";
-      await insertWithUndo(ed, res.text, previous, `Reply drafted. Review it, then press Enter to send.${note}${via(res)}`, {
-        wa: res.wa,
-        mentions: mentions.filter((m) => res.wa?.includes(m.token)),
+      await insertWithUndo(ed, out.text, previous, `Reply drafted. Review it, then press Enter to send.${note}${via(res)}`, {
+        wa: out.wa,
+        previousWa: copied?.wa,
+        mentions: expected,
       });
     } finally {
       bubble.classList.remove("wr-target");
@@ -691,11 +766,31 @@
     }
   }
 
-  async function summarizeChat() {
+  // Stable key per message: WhatsApp's id if it has one, else time|sender|text.
+  const MSG_ID_SEL = '[data-id^="false_"], [data-id^="true_"], [data-testid^="conv-msg-"]';
+  function messageKey(row) {
+    const el = row.matches(MSG_ID_SEL) ? row : row.querySelector(MSG_ID_SEL);
+    const id = el?.getAttribute("data-id") || el?.getAttribute("data-testid") || "";
+    if (id) return id;
+    const m = readMessage(row);
+    return `${m.time}|${m.sender}|${m.text}`;
+  }
+
+  // Summarises messages since the last catch-up of this chat (Shift+click: all loaded).
+  async function summarizeChat(e) {
     if (busy) return;
-    const messages = chatBubbles().slice(-60).map(readMessage);
-    if (!messages.length) return toast("No messages to summarise yet.");
+    const rows = chatBubbles();
+    if (!rows.length) return toast("No messages to summarise yet.");
     const chat = chatTitle();
+    const keys = rows.map(messageKey);
+    const mark = chat ? catchUpMarks[chat] : undefined;
+    let start = e?.shiftKey || !mark ? 0 : newSince(keys, mark);
+    if (start >= rows.length) {
+      toast("Nothing new since your last catch-up, so here is everything loaded.");
+      start = 0;
+    }
+    const since = start > 0;
+    const messages = rows.slice(start).slice(-60).map(readMessage);
     setBusy(true);
     try {
       const res = await askBackground({ type: "summarize", messages });
@@ -706,11 +801,15 @@
         `Below is a summary of my WhatsApp chat "${chat || "this chat"}" (last ${messages.length} messages, ${day}). ` +
         `"Me" or my name in it is me. Use it as context for the task at the end.\n\n` +
         `<chat_summary>\n${res.text}\n</chat_summary>\n\nTask: `;
-      showPanel(`Catch-up: ${chat || "this chat"}${via(res)}`, res.text, {
+      showPanel(`Catch-up: ${chat || "this chat"}${via(res)}${since ? " · new since last catch-up" : ""}`, res.text, {
         text: forAI,
         label: "📋 Copy for AI",
         done: "Copied. Paste it into your AI chat and fill in the Task line.",
       });
+      if (chat) {
+        catchUpMarks[chat] = textHash(keys[keys.length - 1]);
+        chrome.storage.local.set({ catchUpMarks });
+      }
     } finally {
       setBusy(false);
       updateVisibility();
@@ -821,12 +920,7 @@
     const select = document.createElement("select");
     select.className = "wr-tone";
     select.setAttribute("aria-label", "Refine tone");
-    for (const [value, label] of TONES) {
-      const opt = document.createElement("option");
-      opt.value = value;
-      opt.textContent = label;
-      select.appendChild(opt);
-    }
+    fillToneOptions(select);
     select.addEventListener("change", () => {
       currentTone = select.value;
       saveChatTone(currentTone);
@@ -875,9 +969,16 @@
       b.type = "button";
       b.className = "wr-catchup";
       b.textContent = "📝";
-      b.title = "Catch me up: summarise this chat";
+      b.title = "Catch me up (Shift+click: everything loaded)";
       b.addEventListener("click", summarizeChat);
       header.append(b);
+      const n = document.createElement("button");
+      n.type = "button";
+      n.className = "wr-catchup wr-note";
+      n.textContent = "🗒️";
+      n.title = "Note about this chat";
+      n.addEventListener("click", editChatNote);
+      header.append(n);
     }
     let added = false;
     for (const ed of allEditors()) {
