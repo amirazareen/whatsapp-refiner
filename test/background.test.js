@@ -237,3 +237,13 @@ test("a typed intent steers the drafted reply", async () => {
   assert.match(JSON.stringify(sent[0].messages), /<my_intent>/);
   assert.match(JSON.stringify(sent[0].messages), /say no, offer Friday/);
 });
+
+test("chat note reaches refine and reply, not summary", async () => {
+  const { sent, send } = load();
+  await send({ type: "refine", text: "hi", tone: "polished", chatNote: "my boss" });
+  await send({ type: "draftReply", messages: [{ fromMe: false, text: "hi" }], targetIndex: 0, chatNote: "my boss" });
+  await send({ type: "summarize", messages: [{ fromMe: false, text: "hi" }] });
+  assert.match(sent[0].system, /About this chat.*my boss/);
+  assert.match(sent[1].system, /About this chat.*my boss/);
+  assert.doesNotMatch(sent[2].system, /About this chat/);
+});

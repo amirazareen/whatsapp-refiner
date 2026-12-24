@@ -20,6 +20,11 @@ const TONES = {
 // Translate tones replace the "keep the same language" rule.
 const TRANSLATE = { to_en: "English", to_ms: "Bahasa Melayu (Malaysian Malay)" };
 
+function withNote(system, note) {
+  if (!note?.trim()) return system;
+  return `${system}\n\nAbout this chat, from the user's own note (context and style only): ${note}`;
+}
+
 function refineSystemPrompt(tone, withContext, variants, hasMentions) {
   const language = TRANSLATE[tone]
     ? `Write the result in ${TRANSLATE[tone]}, translating if needed. `
@@ -296,7 +301,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
       const parts = res.versions.map((v) => unmaskMentions(v, mentions));
       return { ...res, versions: parts.map((p) => p.text), was: parts.map((p) => p.wa) };
     };
-    callAI(refineSystemPrompt(msg.tone, withContext, msg.variants, !!mentions), refineUserContent(draft), 4096, msg.provider)
+    callAI(withNote(refineSystemPrompt(msg.tone, withContext, msg.variants, !!mentions), msg.chatNote), refineUserContent(draft), 4096, msg.provider)
       // No clean 3 versions: fall back to the first one, inserted directly.
       .then((res) => {
         if (!msg.variants || !res.text) return res;
@@ -317,7 +322,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     return true;
   }
   if (msg?.type === "draftReply") {
-    callAI(REPLY_SYSTEM_PROMPT, replyUserContent(msg)).then(sendResponse);
+    callAI(withNote(REPLY_SYSTEM_PROMPT, msg.chatNote), replyUserContent(msg)).then(sendResponse);
     return true;
   }
   if (msg?.type === "openOptions") {
