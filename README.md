@@ -14,7 +14,7 @@ A Chrome/Edge extension that refines your WhatsApp Web drafts with Claude, OpenA
 - **📝 Catch me up:** button in the chat header that summarises only the messages since your last catch-up of that chat, and lists what is waiting for your answer. Shift+click summarises everything loaded. **📋 Copy for AI** copies the summary as a ready prompt (chat name, date, `<chat_summary>`, then a `Task:` line for you to fill in); the summary text can also be selected and copied
 - **💬 Draft reply:** hover over any incoming message and click 💬. Claude reads the recent conversation and writes a reply to that message in your own style (learned from your messages in the chat), then puts it in the message box. In a group, the reply starts with a real tag of the person whose message you clicked. Type what you want to say in the message box first: that text is used as the intent, so the reply says it. Undo brings your typed text back.
 - **💡 Explain:** hover over any message (yours too) and click 💡. A private panel explains what the message or screenshot shows, with a **📋 Copy** button. Nothing is put in the message box or sent.
-- Works with an **Anthropic (Claude) or OpenAI API key**, or both: pick the main one, and the other is used as a backup if the main one fails (bad key, out of credit, rate limit, outage). The message toast then says "via … (backup)"
+- Works with an **Anthropic (Claude) or OpenAI API key**, or both: choose the main one in settings, and the other is used as a backup if the main one fails (bad key, out of credit, rate limit, outage). The message toast then says "via … (backup)"
 - ✨ keeps @mentions as real tags (if one can't be kept, the toast tells you to re-tag it)
 - 💬 replies can tag people as real tags, if someone has already tagged them in the messages on screen; apart from the sender, anyone else is written as a plain name
 - Never sends anything for you: you review the result and press Enter yourself
@@ -27,7 +27,7 @@ To keep chat text on your computer, install [Ollama](https://ollama.com), run `o
 1. Let extensions call Ollama (PowerShell, once), then quit Ollama from the tray and reopen it:
    `[Environment]::SetEnvironmentVariable('OLLAMA_ORIGINS', 'chrome-extension://YOUR_EXTENSION_ID', 'User')`
    (the ID is shown on `chrome://extensions`)
-2. Reload the extension, open its settings, click **Check local AI**, pick a model, set **Main provider** to **Local** and click **Save**.
+2. Reload the extension, open its settings, click **Check local AI**, pick a model, choose the **Local** card and click **Save**.
 
 Local mode needs no API key, never falls back to a cloud provider and can't read pictures.
 
@@ -40,7 +40,7 @@ Local mode needs no API key, never falls back to a cloud provider and can't read
 1. Open `chrome://extensions` (or `edge://extensions`).
 2. Turn on **Developer mode**.
 3. Click **Load unpacked** and pick this folder.
-4. Click the extension's toolbar icon to open settings. Paste an Anthropic and/or OpenAI API key, choose the main provider if you set both, then click **Test keys**.
+4. Click the extension's toolbar icon to open settings. Choose **Claude** or **OpenAI**, paste its API key, then click **Test keys**. For a backup, choose the other card, paste its key, then switch back to your main one and click **Save**.
 5. Open (or reload) https://web.whatsapp.com.
 
 ## Privacy

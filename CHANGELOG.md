@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.4.0
+
+**New**
+- Local (Ollama) provider: run the AI on your own computer, with no API key and no cloud backup. It can't read pictures.
+- **Check local AI** button in Settings lists your models or says what is wrong.
+
+**Changed**
+- Redesigned Settings page: provider cards that show only the selected provider's fields, tone buttons with an example preview, Show buttons for API keys, and a Save bar that shows unsaved changes.
+
 ## 1.3.0
 
 **New**

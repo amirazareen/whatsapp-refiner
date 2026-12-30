@@ -24,7 +24,7 @@ AI writing help for WhatsApp Web: refine drafts, draft replies, explain messages
 **Description:**
 
 ```
-Write better WhatsApp Web messages with AI, using your own Anthropic (Claude) or OpenAI API key.
+Write better WhatsApp Web messages with AI, using your own Anthropic (Claude) or OpenAI API key, or a local model with Ollama.
 
 • ✨ Refine: polish your draft next to the send button. Pick a tone (Polished, Friendly, Concise, Formal, Fix grammar only, → English, → Bahasa Melayu) and choose from 3 versions. Add your own tones and translate languages in settings. Alt+R refines straight away. Works in the message box, the "Edit message" box and photo/video captions. @mentions are kept.
 • 💬 Draft reply: hover over a message and get a reply written in your own style, learned from your messages in that chat. Type what you want to say first and the reply says it.
@@ -32,10 +32,11 @@ Write better WhatsApp Web messages with AI, using your own Anthropic (Claude) or
 • 📝 Catch me up: summarise what is new since your last catch-up of a chat (Shift+click for everything loaded) and see what is waiting for your answer. "Copy for AI" turns the summary into a ready prompt for any AI tool.
 • Each chat remembers its tone and an optional note (🗒). An optional "About me" note makes results sound like you.
 • Set both keys to use one provider as an automatic backup for the other.
+• Local mode: run the AI on your own computer with Ollama, with no API key and no cloud backup (it cannot read pictures).
 
-Nothing is ever sent for you: every result goes into the message box or a private panel for you to review. Data is sent only when you click, and only to the AI provider whose key you entered. There are no analytics and no developer server.
+Nothing is ever sent for you: every result goes into the message box or a private panel for you to review. Data is sent only when you click, and only to the AI provider you chose (in Local mode, Ollama on your own computer). There are no analytics and no developer server.
 
-You need your own API key from console.anthropic.com or platform.openai.com. API usage is billed by that provider.
+For Claude or OpenAI you need your own API key from console.anthropic.com or platform.openai.com; that provider bills the usage. Local mode needs Ollama installed instead.
 
 Not affiliated with, endorsed by or sponsored by WhatsApp or Meta. WhatsApp is a trademark of WhatsApp LLC.
 ```
@@ -43,6 +44,7 @@ Not affiliated with, endorsed by or sponsored by WhatsApp or Meta. WhatsApp is a
 **Icon:** `icons/icon128.png`
 
 **Screenshots** (at least one, 1280×800 or 640×400, PNG or JPEG). Use a test chat or blur names and photos, so no private conversation is shown:
+0. Optional: the settings page (with API keys empty)
 1. The ✨▾ pill next to the send button, with the 3-version picker open
 2. 💬 or 💡 on hover, with the drafted reply or explanation panel
 3. The 📝 catch-up panel with the "Copy for AI" button
@@ -67,7 +69,7 @@ Saves the user's settings locally: API keys, chosen models and provider, default
 *Host permission justification* covers every host in the manifest in one box (810/1,000 characters):
 
 ```
-This extension needs three hosts, each used only for its single purpose (AI writing help in WhatsApp Web):
+This extension needs these hosts, each used only for its single purpose (AI writing help in WhatsApp Web):
 
 - https://web.whatsapp.com/* (content script): adds the ✨ refine, 💬 draft-reply, 💡 explain and 📝 catch-up buttons to WhatsApp Web. When the user clicks one, it reads only the draft or the chat messages needed for that action, and puts the result in the message box or a private panel. It never sends WhatsApp messages on the user's behalf.
 - https://api.anthropic.com/* and https://api.openai.com/*: send that one request to the AI provider whose API key the user entered (Claude or OpenAI). If both keys are set, the second provider is used only as a backup when the first fails.
@@ -107,5 +109,5 @@ https://github.com/amirazareen/whatsapp-refiner/blob/main/PRIVACY.md
 ## 5. Notes for the reviewer (optional field)
 
 ```
-To test: install, open the extension options, enter an Anthropic or OpenAI API key, click "Test keys", then open web.whatsapp.com and any chat. Type a draft and click ✨ next to the send button. Hover over a message for 💬 and 💡; click 📝 in the chat header, and 🗒 to add a chat note. The extension never sends WhatsApp messages; results go into the message box or a private panel.
+To test: install, open the extension options, choose Claude or OpenAI, enter its API key, click "Test keys", then open web.whatsapp.com and any chat. Type a draft and click ✨ next to the send button. Hover over a message for 💬 and 💡; click 📝 in the chat header, and 🗒 to add a chat note. The extension never sends WhatsApp messages; results go into the message box or a private panel.
 ```
