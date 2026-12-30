@@ -27,7 +27,7 @@ To keep chat text on your computer, install [Ollama](https://ollama.com), run `o
 1. Let extensions call Ollama (PowerShell, once), then quit Ollama from the tray and reopen it:
    `[Environment]::SetEnvironmentVariable('OLLAMA_ORIGINS', 'chrome-extension://YOUR_EXTENSION_ID', 'User')`
    (the ID is shown on `chrome://extensions`)
-2. Reload the extension, open its settings and set **Main provider** to **Local**.
+2. Reload the extension, open its settings, click **Check local AI**, pick a model, set **Main provider** to **Local** and click **Save**.
 
 Local mode needs no API key, never falls back to a cloud provider and can't read pictures.
 

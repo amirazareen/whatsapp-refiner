@@ -72,3 +72,22 @@ function prependTag(text, wa, name, id) {
   if (wa && wa.includes(token)) return { text, wa, token };
   return { text: name + " " + text, wa: token + " " + (wa || text), token };
 }
+
+// Is the local AI usable? "ready" (with model names), "off", "refused", "empty" or "error".
+async function checkOllama(fetchFn) {
+  const url = "http://127.0.0.1:11434/api/";
+  try {
+    const tags = await fetchFn(`${url}tags`);
+    if (tags.status === 403) return { state: "refused" };
+    if (!tags.ok) return { state: "error", status: tags.status };
+    const models = ((await tags.json()).models || []).map((m) => m.name.replace(/:latest$/, ""));
+    if (!models.length) return { state: "empty" };
+    // The browser sends the extension's origin on POST but not always on GET, so only a POST shows a refusal.
+    const post = await fetchFn(`${url}show`, { method: "POST", body: JSON.stringify({ model: models[0] }) });
+    if (post.status === 403) return { state: "refused" };
+    if (!post.ok) return { state: "error", status: post.status };
+    return { state: "ready", models };
+  } catch (e) {
+    return { state: "off" };
+  }
+}

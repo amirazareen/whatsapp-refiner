@@ -310,3 +310,17 @@ test("local provider calls Ollama only, without images or a cloud backup", async
   assert.doesNotMatch(calls[0].body.messages[1].content, /AAAA/);
   assert.strictEqual(res.error, "api");
 });
+
+test("checkOllama reports off, refused (POST only), empty and ready", async () => {
+  const ctx = {};
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, "..", "shared.js"), "utf8"), ctx);
+  const fake = (models, postStatus = 200) => async (url, init) => {
+    const status = init ? postStatus : 200;
+    return { status, ok: status < 300, json: async () => ({ models }) };
+  };
+  const state = async (f) => (await ctx.checkOllama(f)).state;
+  assert.strictEqual(await state(async () => { throw new Error("refused"); }), "off");
+  assert.strictEqual(await state(fake([{ name: "a" }], 403)), "refused");
+  assert.strictEqual(await state(fake([])), "empty");
+  assert.strictEqual(await state(fake([{ name: "a" }])), "ready");
+});
