@@ -297,3 +297,16 @@ test("tagging: the reply prompt says it starts with that tag, and not their name
   assert.match(sent[0].system, /The reply will start with a tag of Sam; don't open with their name\./);
   assert.doesNotMatch(sent[1].system, /tag of/);
 });
+
+test("local provider calls Ollama only, without images or a cloud backup", async () => {
+  const { calls, send } = load({ mainProvider: "ollama", openaiKey: "k" }, "ok", {
+    anthropic: { status: 500, body: { error: "model not found" } },
+  });
+  const res = await send({ type: "explain", messages: [{ fromMe: false, text: "see" }], targetIndex: 0, images: ["AAAA"] });
+  assert.strictEqual(calls.length, 1);
+  assert.strictEqual(calls[0].url, "http://127.0.0.1:11434/api/chat");
+  assert.strictEqual(calls[0].body.think, false);
+  assert.match(calls[0].body.messages[1].content, /can't be read/);
+  assert.doesNotMatch(calls[0].body.messages[1].content, /AAAA/);
+  assert.strictEqual(res.error, "api");
+});

@@ -9,7 +9,7 @@ function status(text, kind = "") {
 // A saved model that's no longer in the list shows as its successor, so saving doesn't drop it.
 const NEWER = { "claude-sonnet-5-5": "claude-sonnet-5-6", "claude-opus-5-5": "claude-opus-5-6", "gpt-6.1-sol": "gpt-6.2-sol" };
 
-const KEYS = ["apiKey", "openaiKey", "mainProvider", "defaultTone", "model", "openaiModel", "refineContext", "aboutMe", "customTones", "languages"];
+const KEYS = ["apiKey", "openaiKey", "mainProvider", "defaultTone", "model", "openaiModel", "refineContext", "aboutMe", "customTones", "languages", "ollamaModel"];
 chrome.storage.local.get(KEYS, (s) => {
   $("apiKey").value = s.apiKey || "";
   $("openaiKey").value = s.openaiKey || "";
@@ -20,6 +20,7 @@ chrome.storage.local.get(KEYS, (s) => {
   $("aboutMe").value = s.aboutMe || "";
   $("customTones").value = s.customTones || "";
   $("languages").value = s.languages || "";
+  $("ollamaModel").value = s.ollamaModel || "";
   fillTones(s.defaultTone || "polished");
 });
 
@@ -55,6 +56,7 @@ async function save() {
     aboutMe: $("aboutMe").value.trim(),
     customTones: $("customTones").value.trim(),
     languages: $("languages").value.trim(),
+    ollamaModel: $("ollamaModel").value.trim(),
   });
 }
 
@@ -68,6 +70,7 @@ $("save").addEventListener("click", async () => {
 $("test").addEventListener("click", async () => {
   await save();
   const providers = [["anthropic", "Claude", "apiKey"], ["openai", "OpenAI", "openaiKey"]].filter(([, , id]) => $(id).value.trim());
+  if ($("mainProvider").value === "ollama") providers.push(["ollama", "Ollama"]);
   if (!providers.length) return status("Add at least one API key.", "err");
   status("Testing…");
   const lines = [];

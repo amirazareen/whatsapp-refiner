@@ -5,6 +5,8 @@ const API_URL = "https://api.anthropic.com/v1/messages";
 const DEFAULT_MODEL = "claude-haiku-5-5";
 const OPENAI_URL = "https://api.openai.com/v1/chat/completions";
 const DEFAULT_OPENAI_MODEL = "gpt-6-luna";
+const OLLAMA_URL = "http://127.0.0.1:11434/api/chat";
+const DEFAULT_OLLAMA_MODEL = "qwen3:8b";
 // A hung request would keep every button disabled; on timeout it fails as "network" and the backup is tried.
 const TIMEOUT_MS = 90000;
 
@@ -267,7 +269,54 @@ async function callOpenAI(system, content, maxTokens = 4096) {
   return { text: out };
 }
 
-const CALLERS = { anthropic: callClaude, openai: callOpenAI };
+// Local model: no key, and nothing leaves the computer.
+async function callOllama(system, content, maxTokens = 4096) {
+  const { ollamaModel } = await chrome.storage.local.get(["ollamaModel"]);
+  const model = ollamaModel?.trim() || DEFAULT_OLLAMA_MODEL;
+  const blocks = typeof content === "string" ? [{ type: "text", text: content }] : content;
+  let text = blocks.filter((b) => b.type === "text").map((b) => b.text).join("\n");
+  if (blocks.some((b) => b.type === "image")) {
+    text += "\n\n(The attached pictures can't be read by this model. Don't guess what they show.)";
+  }
+
+  let res;
+  try {
+    res = await fetch(OLLAMA_URL, {
+      method: "POST",
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        model,
+        stream: false,
+        think: false,
+        // Ollama's 4096 default would silently cut off long chats.
+        options: { num_ctx: 8192, num_predict: maxTokens },
+        messages: [
+          { role: "system", content: system },
+          { role: "user", content: text },
+        ],
+      }),
+    });
+  } catch (e) {
+    return { error: "network", message: "Could not reach Ollama. Open the Ollama app, then try again." };
+  }
+
+  if (res.status === 403) {
+    return { error: "api", message: "Ollama refused the extension. Set OLLAMA_ORIGINS (see README) and restart Ollama." };
+  }
+  let data;
+  try {
+    data = await res.json();
+  } catch (e) {
+    return { error: "api", message: `Ollama error (HTTP ${res.status}).` };
+  }
+  if (!res.ok) return { error: "api", message: `Ollama error: ${data?.error || `HTTP ${res.status}`}` };
+  const out = (data.message?.content || "").trim();
+  if (!out) return { error: "empty", message: "Ollama returned an empty result." };
+  return { text: out };
+}
+
+const CALLERS = { anthropic: callClaude, openai: callOpenAI, ollama: callOllama };
 // Worth retrying elsewhere; a refusal or empty result would likely repeat, so it isn't.
 const SWITCH_ON = ["network", "bad_key", "limit", "server"];
 
@@ -276,7 +325,12 @@ async function callAI(system, content, maxTokens = 4096, only) {
   const s = await chrome.storage.local.get(["apiKey", "openaiKey", "mainProvider", "aboutMe"]);
   const hasKey = { anthropic: !!s.apiKey?.trim(), openai: !!s.openaiKey?.trim() };
   const main = s.mainProvider === "openai" ? "openai" : "anthropic";
-  const order = CALLERS[only] ? [only] : [main, main === "openai" ? "anthropic" : "openai"].filter((p) => hasKey[p]);
+  // Local is never backed up by a cloud provider: chat text must not leave the computer.
+  const order = CALLERS[only]
+    ? [only]
+    : s.mainProvider === "ollama"
+      ? ["ollama"]
+      : [main, main === "openai" ? "anthropic" : "openai"].filter((p) => hasKey[p]);
   if (!order.length) {
     return { error: "no_key", message: "Add an Anthropic or OpenAI API key in the extension options." };
   }

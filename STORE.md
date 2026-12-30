@@ -71,6 +71,7 @@ This extension needs three hosts, each used only for its single purpose (AI writ
 
 - https://web.whatsapp.com/* (content script): adds the ✨ refine, 💬 draft-reply, 💡 explain and 📝 catch-up buttons to WhatsApp Web. When the user clicks one, it reads only the draft or the chat messages needed for that action, and puts the result in the message box or a private panel. It never sends WhatsApp messages on the user's behalf.
 - https://api.anthropic.com/* and https://api.openai.com/*: send that one request to the AI provider whose API key the user entered (Claude or OpenAI). If both keys are set, the second provider is used only as a backup when the first fails.
+- http://127.0.0.1:11434/*: send that request to Ollama on the user's own computer, only when they choose Local as the main provider.
 
 Requests are made only when the user clicks a button or presses Alt+R. There is no developer server and no analytics.
 ```

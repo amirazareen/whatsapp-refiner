@@ -48,8 +48,13 @@
     <select id="mainProvider">
       <option value="anthropic">Claude</option>
       <option value="openai">OpenAI</option>
+      <option value="ollama">Local (Ollama on this computer)</option>
     </select>
-    <div class="hint">Used first when both keys are set. The other is the backup, used only when the main one fails. With one key, that one is always used.</div>
+    <div class="hint">Used first when both keys are set. The other is the backup, used only when the main one fails. With one key, that one is always used. Local needs no key, never falls back to a cloud provider and can't read pictures.</div>
+
+    <label for="ollamaModel">Local model</label>
+    <input id="ollamaModel" placeholder="qwen3:8b">
+    <div class="hint">A model already downloaded in Ollama. Used only when the main provider is Local.</div>
 
     <label for="defaultTone">Default tone</label>
     <select id="defaultTone"></select>

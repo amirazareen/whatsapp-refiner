@@ -7,8 +7,12 @@ Text Refiner for WhatsApp Web ("the extension") is a browser extension that adds
 ## Summary
 
 - The extension has **no server of its own** and **no analytics**. The developer never receives your messages, keys or settings.
-- Chat content is sent **only when you click one of its buttons**, and only to the AI provider whose API key **you** entered: Anthropic (Claude) or OpenAI.
+- Chat content is sent **only when you click one of its buttons**, and only to the AI provider whose API key **you** entered: Anthropic (Claude) or OpenAI. In Local mode it goes only to Ollama on your own computer.
 - Your settings stay in your browser's local extension storage.
+
+## Local mode
+
+If you choose **Local (Ollama)** as the main provider, requests go only to Ollama on your own computer (`127.0.0.1`). They are never sent to Anthropic or OpenAI as a backup. The **Test keys** button still tests any cloud keys you have entered, using a fixed sample sentence.
 
 ## Data sent to your AI provider, and when
 
@@ -33,7 +37,7 @@ Anthropic and OpenAI process these requests under their own terms and privacy po
 
 The extension saves the following in your browser's local extension storage (`chrome.storage.local`). It is never sent to the developer.
 
-- Your Anthropic and/or OpenAI **API keys**, the chosen models and the main provider
+- Your Anthropic and/or OpenAI **API keys**, the chosen models (including the local model name) and the main provider
 - Your settings: default tone, "Use chat context when refining", your "About me" note, your **custom tones** and **translate languages**
 - A list of **chat names with the tone you last picked** in each chat, used to remember tones per chat
 - **Chat notes** (🗒) you wrote, up to 300 characters each, keyed by chat name. They are sent with ✨ and 💬 in that chat.
